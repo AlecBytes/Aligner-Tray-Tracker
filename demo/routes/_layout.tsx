@@ -1,4 +1,7 @@
-import { Stack } from 'expo-router';
+import '../demo.css';
+import { useAppTheme } from '@/theme/use-app-theme';
+import { Icon } from '../ui';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { AppThemeProvider } from '@/theme/app-theme-provider';
@@ -19,8 +22,28 @@ async function isolate() {
 }
 
 function Screens() {
+  const router = useRouter();
+  const path = usePathname();
+  const editTitle = path.endsWith('/event') ? 'Edit Event' : path.endsWith('/add') ? 'Add Time' :
+    path.endsWith('/day') ? 'Daily History' : 'Edit Times';
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+    <Stack screenOptions={{
+      header: ({ options, back }) => (
+        <div className="nav-bar">
+          {back && <button className="glass" onClick={() => router.back()}>
+            <Icon name="back" />{back.title === 'Aligner Tracker' ? 'tracker' :
+              back.title && back.title.length <= 7 ? back.title : 'Back'}
+          </button>}
+          <strong>{options.title}</strong>
+        </div>
+      ),
+    }}>
+      <Stack.Screen name="themes" options={{ title: 'Themes' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="share-progress" options={{ title: 'Share Progress' }} />
+      <Stack.Screen name="account" options={{ title: 'Cloud Backup' }} />
+      <Stack.Screen name="retainer-mode" options={{ title: 'Retainer Mode' }} />
+      <Stack.Screen name="setup" options={{ title: 'Treatment Setup', headerShown: false }} />
       <Stack.Screen name="tracker" options={{ headerShown: false, title: 'Aligner Tracker' }} />
       <Stack.Screen name="menu" options={{ title: 'Menu' }} />
       <Stack.Screen name="change-tray" options={{ title: 'Change Tray' }} />
@@ -29,13 +52,22 @@ function Screens() {
       <Stack.Screen name="statistics" options={{ title: 'Statistics' }} />
       <Stack.Screen name="statistics/graphs/index" options={{ title: 'Graphs' }} />
       <Stack.Screen name="statistics/graphs/[graph]" options={{ title: 'Graph' }} />
-      <Stack.Screen name="edit-times/index" options={{ title: 'Edit Times' }} />
-      <Stack.Screen name="edit-times/event" options={{ title: 'Edit Event' }} />
-      <Stack.Screen name="edit-times/add" options={{ title: 'Add Time' }} />
-      <Stack.Screen name="edit-times/day" options={{ title: 'Daily History' }} />
+      <Stack.Screen name="edit-times" options={{ title: editTitle }} />
       <Stack.Screen name="intervals" options={{ title: 'Intervals' }} />
       <Stack.Screen name="help" options={{ title: 'Help' }} />
     </Stack>
+  );
+}
+
+function Phone() {
+  const theme = useAppTheme();
+  return (
+    <div className="phone" style={{
+      '--accent': theme.primary, '--ink': theme.text, '--paper': theme.surface,
+      '--canvas': theme.background, '--contrast': theme.onPrimary, '--line': theme.border,
+    } as React.CSSProperties}>
+      <Screens />
+    </div>
   );
 }
 
@@ -63,20 +95,15 @@ export default function Demo() {
   }, []);
 
   return (
-    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column',
-      alignItems: 'center', fontFamily: 'system-ui', background: '#e5eef5', color: '#16344c' }}>
-      <header style={{ display: 'flex', width: 'min(100%, 430px)', alignItems: 'center',
-        justifyContent: 'space-between', padding: '10px 12px', boxSizing: 'border-box' }}>
+    <main className="demo">
+      <header>
         <strong>Aligner Tracker · Demo</strong>
         <a style={{ color: 'inherit' }} href={root}>Reset Demo</a>
       </header>
-      <section style={{ width: 'min(100%, 430px)', height: 'min(100%, 870px)', minHeight: 0,
-        overflow: 'auto', display: 'flex', flexDirection: 'column', background: 'white' }}>
+      <section>
         {failed ? <Failure /> : !ready ? <p>Preparing sample treatment…</p> : (
           <SQLiteProvider databaseName=":memory:" onInit={openDemo} onError={() => setFailed(true)}>
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-              <AppThemeProvider><Screens /></AppThemeProvider>
-            </div>
+            <AppThemeProvider><Phone /></AppThemeProvider>
           </SQLiteProvider>
         )}
       </section>

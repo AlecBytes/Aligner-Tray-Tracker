@@ -10,6 +10,16 @@
 - [Expo SQLite for SDK 57](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/) needs WASM and SharedArrayBuffer. Pages lacks configurable isolation headers. Our small service worker adds COOP and COEP within `/Aligner-Tray-Tracker/` and does no offline caching. The first uncontrolled visit registers it and navigates once with a retry marker before SQLite opens. Deep reloads return to the root through the worker or Pages' custom 404.
 - Expo's worker initializes browser file-system support even for an in-memory database. Browser storage infrastructure and the worker registration may remain. Blocking site storage, workers, isolation or WASM can prevent startup. The demo offers retry guidance on initialization failure or timeout.
 
+## Trying the menu
+
+The tracker and menu follow the reference images in `screenshots/ios`. The demo substitutes a browser presentation for the tracker while keeping the app's treatment and retainer controllers. The bell opens Notifications. The Menu button opens the grouped list. Scroll down for Help and Reset App.
+
+- **Notifications** stores reminder preferences in the sample database without requesting permission or sending alerts.
+- **Share Progress** builds Brief, Summary and Detailed previews from the statistics snapshot. Copy progress uses the clipboard on request.
+- **Themes** applies one of the six app palettes locally. **Cloud Backup** explains the iOS feature with no sign-in or upload.
+- **Retainer Mode** completes the example treatment, keeps its history and switches to retainer tracking. Turning it off opens setup. The menu changes to show completed treatment statistics and plan history.
+- **Reset App** clears this session after confirmation and opens setup. The separate **Reset Demo** link always restores the original example.
+
 ## Manual deployment
 
 Use Node 22.13.0 and npm from the repository root. Run each step only after the previous one succeeds.
@@ -39,10 +49,12 @@ In **Settings → Pages**, select **Deploy from a branch**, **gh-pages**, **/(ro
 
 ## Browser checks and limits
 
-Verified December 13, 2026 in headless desktop Chrome 158 on Windows. The live Pages build (gh-pages commit `a1c23b8`) passed a fresh visit at 390 × 844 with isolation enabled, SharedArrayBuffer available and HTTP 200 for the worker and WASM. The migrated sample opened, OUT elapsed time advanced, IN resumed, plan edits changed 24 to 26 trays, and advancing to tray 10 started OUT. Statistics loaded. Refresh there and Reset Demo after another toggle each restored tray 9 of 24 IN. No third-party requests appeared. The first database choice worked, so no sql.js adapter or alternate host was needed.
+Verified December 13, 2026 in headless desktop Chrome 158 on Windows. The initial Pages build (gh-pages commit `a1c23b8`) passed a fresh visit at 390 × 844 with isolation enabled, SharedArrayBuffer available and HTTP 200 for the worker and WASM. The migrated sample opened, OUT elapsed time advanced, IN resumed, plan edits changed 24 to 26 trays, and advancing to tray 10 started OUT. Statistics loaded. Refresh there and Reset Demo after another toggle each restored tray 9 of 24 IN. No third-party requests appeared. The first database choice worked, so no sql.js adapter or alternate host was needed.
 
 Local checks also covered 320 × 568 and desktop layouts, plan history, edit-time navigation, a theme preview, graph values, deep refresh and the blocked-worker error. Physical iPhone Safari, other Safari versions, Firefox, Edge and Android browsers remain untested. Use one demo tab at a time because the Expo worker may contend for browser storage.
 
 Check the public URL independently after each deployment. In a fresh profile verify `crossOriginIsolated === true`, `typeof SharedArrayBuffer === 'function'`, successful worker and WASM requests, and no third-party requests. Toggle OUT and IN, check advancing timers, save a new tray count, advance a tray, inspect statistics, refresh from a nested page, then test Reset Demo after another change.
 
-The generic graph views show exact values instead of native charts. Help describes the full app. Setup, retainer mode, purchases, backup, notifications and device integrations are outside the demo. Short screens can scroll. Visual polish and native parity are deferred.
+The updated layout was checked locally at 320 × 568, 390 × 844 and 1366 × 768. Checks included IN and OUT states, plan editing, saved reminder preferences, progress previews, theme changes, nested history navigation, entering and leaving retainer tracking, setup and both reset paths.
+
+Browser controls approximate the iOS typography and glass effects. Secondary screens use the generic React Native UI. Graphs show exact values without native charts. Help describes the full app. Purchases, account access, cloud operations, alert delivery and companion integrations are unavailable.

@@ -1,6 +1,6 @@
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { useRouter } from 'expo-router';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppScreen } from '@/components/app-screen';
 import { AppText } from '@/components/app-text';
 import { radius, spacing } from '@/theme/tokens';
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   duration: {
-    fontSize: Platform.OS === 'web' ? 24 : 30,
+    fontSize: 30,
     fontVariant: ['tabular-nums'],
     fontWeight: '700',
     letterSpacing: 0.5,
@@ -356,7 +356,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   topActions: {
-    ...(Platform.OS === 'web' && { flexDirection: 'row', justifyContent: 'space-between' } as const),
     alignItems: 'flex-end',
     gap: spacing.xs,
   },

@@ -10,6 +10,10 @@ if (process.env.WEB_DEMO === '1') {
     if (platform === 'web' && name === '@/features/notifications/local-notifications') {
       return { type: 'sourceFile', filePath: require.resolve('./demo/notifications.ts') };
     }
+    if (platform === 'web' && (name === '@/features/tracker/tracker-presentation' ||
+        (name === './tracker-presentation' && context.originModulePath.endsWith('tracker-screen.tsx')))) {
+      return { type: 'sourceFile', filePath: require.resolve('./demo/tracker.tsx') };
+    }
     return context.resolveRequest(context, name, platform);
   };
 }
