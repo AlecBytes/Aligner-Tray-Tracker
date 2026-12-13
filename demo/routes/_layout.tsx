@@ -8,15 +8,20 @@ import { AppThemeProvider } from '@/theme/app-theme-provider';
 import { initializeDemo } from '../seed';
 
 const root = '/Aligner-Tray-Tracker/';
+const demo = root + 'demo';
 
 async function isolate() {
+  const marker = root + 'isolating';
+  const retried = sessionStorage.getItem(marker);
+  sessionStorage.removeItem(marker);
   if (window.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') return;
-  if (!navigator.serviceWorker || location.search.includes('isolating=1')) {
+  if (!navigator.serviceWorker || retried) {
     throw new Error('Cross-origin isolation unavailable');
   }
   await navigator.serviceWorker.register(root + 'isolate.js', { scope: root });
   await navigator.serviceWorker.ready;
-  location.replace(root + '?isolating=1');
+  sessionStorage.setItem(marker, '1');
+  location.replace(demo);
   // Wait for navigation. Never open SQLite on the uncontrolled document.
   return new Promise<void>(() => {});
 }
@@ -73,8 +78,8 @@ function Phone() {
 }
 
 function Failure() {
-  return <p role="alert">The demo could not start. Close other demo tabs and try a regular
-    Chrome window with site storage, workers and WebAssembly enabled. <a href={root}>Retry</a></p>;
+  return <p role="alert">The demo could not start. Try a regular
+    Chrome window with site storage, workers and WebAssembly enabled. <a href={demo}>Retry</a></p>;
 }
 
 export default function Demo() {
@@ -99,7 +104,7 @@ export default function Demo() {
     <main className="demo">
       <header>
         <strong>Aligner Tracker · Demo</strong>
-        <a style={{ color: 'inherit' }} href={root}>Reset Demo</a>
+        <a style={{ color: 'inherit' }} href={demo}>Reset Demo</a>
       </header>
       <section>
         {failed ? <Failure /> : !ready ? <p>Preparing sample treatment…</p> : (
