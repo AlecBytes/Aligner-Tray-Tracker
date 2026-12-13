@@ -40,7 +40,7 @@ export default function Retainer() {
           void perform(async () => {
             if (active) await disableRetainerMode(db);
             else await enableRetainerMode(db);
-            router.dismissTo('/tracker');
+            router.dismissTo('./demo');
           });
         }} />
       </label>

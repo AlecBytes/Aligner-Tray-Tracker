@@ -1,13 +1,13 @@
 # Interactive web demo
 
-[Try Aligner Tracker](https://alecbytes.github.io/Aligner-Tray-Tracker/) on the repository's GitHub Pages site. This is a disposable sample. Use fictional values only. Refresh or choose **Reset Demo** to start over on tray 9 of 24, day 3, with a seven-day schedule and a 22-hour daily goal.
+[Try Aligner Tracker](https://alecbytes.github.io/Aligner-Tray-Tracker/demo) on the repository's GitHub Pages site. This is a disposable sample. Use fictional values only. Refresh or choose **Reset Demo** to start over on tray 9 of 24, day 3, with a seven-day schedule and a 22-hour daily goal.
 
 ## How it works
 
 - `npm run build:demo` selects a separate Expo Router root in `demo/routes` and exports a single web entry under the repository path. Normal app builds keep their existing routes and database provider.
 - The demo uses the generic React Native screens, tray artwork, timestamp calculations, SQLite repositories and migrations. Each document opens Expo SQLite `:memory:` and seeds eight complete trays plus the current one using local calendar dates. No treatment changes survive a reload.
 - The export excludes dotenv and inherited public variables, disables cloud and purchases, and resolves the notification hook to a no-op. No production providers, sign-in, analytics, notification prompts or companion startup run. Theme previews use the local theme provider.
-- [Expo SQLite for SDK 57](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/) needs WASM and SharedArrayBuffer. Pages lacks configurable isolation headers. Our small service worker adds COOP and COEP within `/Aligner-Tray-Tracker/` and does no offline caching. The first uncontrolled visit registers it and navigates once with a retry marker before SQLite opens. Deep reloads return to the root through the worker or Pages' custom 404.
+- [Expo SQLite for SDK 57](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/) needs WASM and SharedArrayBuffer. Pages lacks configurable isolation headers. Our small service worker adds COOP and COEP within `/Aligner-Tray-Tracker/` and does no offline caching. The first uncontrolled visit registers it and navigates once with a retry marker before SQLite opens. The tracker lives at `/demo`. The project root, legacy `/tracker` links and deep reloads return to it through the worker or Pages' custom 404.
 - Expo's worker initializes browser file-system support even for an in-memory database. Browser storage infrastructure and the worker registration may remain. Blocking site storage, workers, isolation or WASM can prevent startup. The demo offers retry guidance on initialization failure or timeout.
 
 ## Trying the menu
@@ -41,7 +41,7 @@ git clone --single-branch --branch gh-pages https://github.com/AlecBytes/Aligner
 git -C $site ls-files
 git -C $site rm -r -- .
 Get-ChildItem -LiteralPath dist/Aligner-Tray-Tracker -Force | Copy-Item -Destination $site -Recurse -Force
-git -C $site add -f -- .nojekyll 404.html index.html favicon.ico isolate.js _expo assets metadata.json
+git -C $site add -f -- .nojekyll 404.html index.html demo.html favicon.ico isolate.js _expo assets metadata.json
 git -C $site diff --cached --stat
 git -C $site commit -m "Refresh Aligner Tracker demo"
 git -C $site push origin gh-pages

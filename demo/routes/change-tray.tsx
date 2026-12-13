@@ -37,7 +37,7 @@ export default function ChangeTray() {
     try {
       await changeTray(db, { currentTrayPeriodId: period, trayNumber: pending });
       dialog.current?.close();
-      router.dismissTo('/tracker');
+      router.dismissTo('./demo');
     } catch {
       dialog.current?.close();
       setError('Could not change trays. Return to the tracker and try again.');
@@ -69,7 +69,7 @@ export default function ChangeTray() {
       </div>
     </form>
     {error && <div role="alert">{error}</div>}
-    <button className="glass" disabled={busy} onClick={() => router.dismissTo('/tracker')}>Back to tracker</button>
+    <button className="glass" disabled={busy} onClick={() => router.dismissTo('./demo')}>Back to tracker</button>
     <dialog ref={dialog} aria-labelledby="confirm" onCancel={e => { if (busy) e.preventDefault(); }}>
       <strong id="confirm">Start tray {pending}?</strong>
       <p>{currentStatus === 'IN' ? `Changing trays will mark tray ${current} OUT and start tray ${pending} OUT.`

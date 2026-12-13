@@ -45,7 +45,7 @@ function Screens() {
       <Stack.Screen name="account" options={{ title: 'Cloud Backup' }} />
       <Stack.Screen name="retainer-mode" options={{ title: 'Retainer Mode' }} />
       <Stack.Screen name="setup" options={{ title: 'Treatment Setup', headerShown: false }} />
-      <Stack.Screen name="tracker" options={{ headerShown: false, title: 'Aligner Tracker' }} />
+      <Stack.Screen name="demo" options={{ headerShown: false, title: 'Aligner Tracker' }} />
       <Stack.Screen name="menu" options={{ title: 'Menu' }} />
       <Stack.Screen name="change-tray" options={{ title: 'Change Tray' }} />
       <Stack.Screen name="treatment-plan" options={{ title: 'Treatment Plan' }} />
