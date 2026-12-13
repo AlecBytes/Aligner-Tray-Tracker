@@ -31,7 +31,8 @@ function Screens() {
       header: ({ options, back }) => (
         <div className="nav-bar">
           {back && <button className="glass" onClick={() => router.back()}>
-            <Icon name="back" />{back.title === 'Aligner Tracker' ? 'tracker' :
+            <Icon name="back" />{path.startsWith('/edit-times/') && back.title === 'Menu' ? 'Back' :
+              back.title === 'Aligner Tracker' ? 'tracker' :
               back.title && back.title.length <= 7 ? back.title : 'Back'}
           </button>}
           <strong>{options.title}</strong>

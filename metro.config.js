@@ -7,6 +7,9 @@ config.resolver.assetExts.push('wasm');
 
 if (process.env.WEB_DEMO === '1') {
   config.resolver.resolveRequest = (context, name, platform) => {
+    if (platform === 'web' && name === '@/features/edit-times/date-time-fields') {
+      return { type: 'sourceFile', filePath: require.resolve('./demo/date-time-fields.tsx') };
+    }
     if (platform === 'web' && name === '@/features/notifications/local-notifications') {
       return { type: 'sourceFile', filePath: require.resolve('./demo/notifications.ts') };
     }

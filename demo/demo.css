@@ -245,3 +245,96 @@
 .segments button { flex: 1; text-transform: capitalize; padding: 7px; border-radius: 12px; }
 .segments button[aria-pressed=true] { background: var(--paper); box-shadow: 0 1px 5px #0001; }
 .form-page .group + .primary { margin-top: 22px; }
+
+.change {
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.change > div:first-child { color: var(--muted); }
+.change b { color: var(--ink); }
+.change > .glass { margin-top: auto; border-radius: 15px; }
+.change label { display: block; margin: 8px 0 12px; font-weight: 600; }
+.change input { width: 100%; padding: 13px; border-radius: 14px; min-width: 0; box-sizing: border-box; }
+.pair { display: flex; gap: 12px; }
+.pair .glass { flex: 1; padding: 0 9px; }
+.pair .primary { max-width: 100px; border-radius: 32px; }
+.change dialog {
+  color: var(--ink);
+  border: none;
+  border-radius: 27px;
+  background: var(--paper);
+  width: min(90vw, 350px);
+  padding: 24px 18px 18px;
+  box-sizing: border-box;
+  text-align: center;
+  box-shadow: 0 8px 28px #0002;
+}
+.change dialog::backdrop { background: #10102055; backdrop-filter: blur(3px); }
+.change dialog .glass { width: 100%; margin-top: 10px; border-radius: 14px; }
+
+.history-list button.row, .stats .row { min-height: 52px; }
+.history-list .row { font-weight: 600; }
+.history-list .row b { color: var(--accent); font-weight: 600; }
+.history-list summary { list-style: none; cursor: pointer; }
+.history-list summary::-webkit-details-marker { display: none; }
+.history-list details + details { border-top: 1px solid var(--line); }
+.history-list details[open] summary svg { transform: rotate(90deg); }
+.history-list details button.row { padding-left: 32px; font-weight: 400; background: #8080900c; }
+.date-time { padding: 0; margin: 0; border: 0; min-width: 0; color: var(--ink); }
+.date-time legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+.date-time label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--paper);
+  border-radius: 18px 18px 0 0;
+}
+.date-time label + label { border-radius: 0 0 18px 18px; border-top: 1px solid var(--line); }
+.date-time input { background: var(--canvas); border: 0; border-radius: 12px; padding: 7px; }
+
+.stats { --green: #249863; --orange: #de7819; font-variant-numeric: tabular-nums; }
+.stats h2, .legend { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.metric b, .graph-link b { font-weight: 600; }
+.metric b { text-align: right; }
+.metric span { font-size: 16px; }
+.graph-link span small { margin: 5px 0 0; font-size: 15px; }
+.met { color: var(--green); }
+.short { color: var(--orange); }
+.chart { padding: 16px 12px; }
+.chart output { display: block; text-align: center; font-weight: 600; }
+.chart-area { position: relative; height: 180px; margin: 22px 0 42px 26px; }
+.tick { position: absolute; width: 100%; border-bottom: 1px solid var(--line); }
+.tick.zero { border-bottom: 1px dashed var(--muted); }
+.tick span {
+  position: absolute;
+  right: calc(100% + 4px);
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 12px;
+}
+.bars {
+  position: absolute;
+  inset: 0 0 -38px;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 38px;
+  scrollbar-width: thin;
+}
+.bars button { flex: 1; position: relative; height: 180px; font-size: 12px; outline-offset: -2px; }
+.bars button:hover, .bars button[aria-pressed=true] { background: #80809012; }
+.bars button[aria-pressed=true] span { color: var(--accent); font-weight: 700; }
+.bars i { position: absolute; left: 18%; width: 64%; min-height: 2px; border-radius: 4px; }
+.bars button span { position: absolute; top: 100%; left: 0; right: 0; padding-top: 6px; white-space: nowrap; }
+.legend { font-size: 14px; justify-content: center; gap: 20px; padding-top: 6px; }
+@media (prefers-color-scheme: dark) {
+  .stats { --green: #58cb8b; --orange: #ffaf63; }
+  .phone input[type=date], .phone input[type=time] { color-scheme: dark; }
+}
+@media (max-width: 360px) {
+  .stats .segments button { padding: 9px 3px; font-size: 15px; }
+  .stats h2 { font-size: 14px; margin-inline: 10px; }
+}

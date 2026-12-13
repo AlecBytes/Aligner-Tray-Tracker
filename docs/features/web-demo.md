@@ -14,6 +14,8 @@
 
 The tracker and menu follow the reference images in `screenshots/ios`. The demo substitutes a browser presentation for the tracker while keeping the app's treatment and retainer controllers. The bell opens Notifications. The Menu button opens the grouped list. Scroll down for Help and Reset App.
 
+- **Statistics → Graphs** shows Wear Time, Goal Progress and Tray Progress for 7 days, 30 days or the full treatment. Scroll sideways to see older bars. Choose a bar to read its value or scroll down for exact figures. Tray durations cover only the selected range.
+- **Edit In/Out Times** groups past days into expandable weeks. Choose an event to correct it, or choose Add Missing Time and select IN or OUT before setting both times. The demo uses the browser's local date and time controls and the app's correction rules.
 - **Notifications** stores reminder preferences in the sample database without requesting permission or sending alerts.
 - **Share Progress** builds Brief, Summary and Detailed previews from the statistics snapshot. Copy progress uses the clipboard on request.
 - **Themes** applies one of the six app palettes locally. **Cloud Backup** explains the iOS feature with no sign-in or upload.
@@ -55,6 +57,6 @@ Local checks also covered 320 × 568 and desktop layouts, plan history, edit-tim
 
 Check the public URL independently after each deployment. In a fresh profile verify `crossOriginIsolated === true`, `typeof SharedArrayBuffer === 'function'`, successful worker and WASM requests, and no third-party requests. Toggle OUT and IN, check advancing timers, save a new tray count, advance a tray, inspect statistics, refresh from a nested page, then test Reset Demo after another change.
 
-The updated layout was checked locally at 320 × 568, 390 × 844 and 1366 × 768. Checks included IN and OUT states, plan editing, saved reminder preferences, progress previews, theme changes, nested history navigation, entering and leaving retainer tracking, setup and both reset paths.
+The updated layout was checked locally at 320 × 568, 390 × 844 and 1366 × 768. Checks included IN and OUT states, plan editing, saved reminder preferences, progress previews, theme changes, nested history navigation, entering and leaving retainer tracking, setup and both reset paths. Chrome checks also covered the three charts across all three ranges, a time correction, a missing period, and canceling and confirming tray changes.
 
-Browser controls approximate the iOS typography and glass effects. Secondary screens use the generic React Native UI. Graphs show exact values without native charts. Help describes the full app. Purchases, account access, cloud operations, alert delivery and companion integrations are unavailable.
+Browser controls approximate the iOS typography and glass effects. The charts use browser controls and the shared graph model. Some secondary screens, including Help and setup, retain the generic React Native layout. Help describes the full app. Purchases, account access, cloud operations, alert delivery and companion integrations are unavailable.
