@@ -10,12 +10,20 @@ if (!isDevelopment && process.env.APP_VARIANT === 'production' && paidAccessMode
 
 export default ({ config }) => ({
   ...config,
+  ...(process.env.WEB_DEMO === '1' && {
+    web: { ...config.web, output: 'single' },
+    experiments: { ...config.experiments, baseUrl: '/Aligner-Tray-Tracker' },
+  }),
   name: isDevelopment ? 'Aligner Tracker (Dev)' : 'Aligner Tracker',
   plugins: [
     ...(config.plugins ?? []).filter((plugin) => {
       const pluginName = Array.isArray(plugin) ? plugin[0] : plugin;
       return cloudBackupEnabled || pluginName !== 'expo-apple-authentication';
-    }),
+    }).map((plugin) =>
+      process.env.WEB_DEMO === '1' && Array.isArray(plugin) && plugin[0] === 'expo-router'
+        ? ['expo-router', { root: './demo/routes' }]
+        : plugin
+    ),
     [
       'expo-audio',
       {

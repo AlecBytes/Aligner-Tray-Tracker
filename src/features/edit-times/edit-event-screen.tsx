@@ -2,7 +2,7 @@ import { useTimelineRepository } from '@/features/edit-times/timeline-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { AppScreen } from '@/components/app-screen';
@@ -155,6 +155,10 @@ export function EditEventScreen() {
     }
 
     const confirmation = getWearPunchDeletionConfirmation(deletionPlan);
+    if (Platform.OS === 'web') {
+      if (window.confirm(confirmation.title + '\n\n' + confirmation.message)) void deleteEvent();
+      return;
+    }
     Alert.alert(confirmation.title, confirmation.message, [
       { style: 'cancel', text: 'Cancel' },
       { onPress: () => void deleteEvent(), style: 'destructive', text: 'Delete' },
