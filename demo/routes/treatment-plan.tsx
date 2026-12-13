@@ -32,7 +32,7 @@ export default function Plan() {
     setBusy(true);
     try {
       await createTreatmentPlanVersion(db, result.data, Date.now());
-      router.dismissTo('/tracker');
+      router.dismissTo('./demo');
     } catch { setError('Could not save your plan.'); setBusy(false); }
   }}>
     <Image resizeMode="contain" source={require('../../assets/images/top-tray.png')}

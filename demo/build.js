@@ -20,6 +20,8 @@ execFileSync(process.execPath, [
   },
 });
 
+// Pages serves demo.html at /demo, so shared links work before a worker controls the page.
+fs.copyFileSync(output + '/index.html', output + '/demo.html');
 fs.copyFileSync('demo/isolate.js', output + '/isolate.js');
 fs.writeFileSync(output + '/.nojekyll', '');
 // Pages has no SPA rewrites. Deep refresh starts a new session at the root.

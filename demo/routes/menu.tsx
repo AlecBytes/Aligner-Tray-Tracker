@@ -23,7 +23,7 @@ export default function Menu() {
       clearTrackerSessionHistory();
       clearRetainerHistory();
       await reloadTheme();
-      router.dismissTo('/tracker');
+      router.dismissTo('./demo');
     } catch {
       setBusy(false);
       setError('Could not reset the demo. Try refreshing this tab.');
