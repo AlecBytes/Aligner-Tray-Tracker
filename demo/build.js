@@ -24,6 +24,6 @@ execFileSync(process.execPath, [
 fs.copyFileSync(output + '/index.html', output + '/demo.html');
 fs.copyFileSync('demo/isolate.js', output + '/isolate.js');
 fs.writeFileSync(output + '/.nojekyll', '');
-// Pages has no SPA rewrites. Deep refresh starts a new session at the root.
+// Pages has no SPA rewrites. Deep refresh starts a new session at /demo.
 fs.writeFileSync(output + '/404.html',
-  '<meta http-equiv="refresh" content="0;url=/Aligner-Tray-Tracker/">');
+  '<meta http-equiv="refresh" content="0;url=/Aligner-Tray-Tracker/demo">');

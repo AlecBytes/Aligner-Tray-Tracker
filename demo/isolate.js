@@ -6,12 +6,18 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (!request.url.startsWith(self.registration.scope) ||
       !['document', 'worker'].includes(request.destination)) return;
-  if (request.destination === 'document' &&
-      new URL(request.url).pathname !== new URL(self.registration.scope).pathname) {
-    event.respondWith(Response.redirect(self.registration.scope));
+  const demo = new URL('demo', self.registration.scope);
+  const documentRequest = request.destination === 'document';
+  if (documentRequest && new URL(request.url).pathname !== demo.pathname) {
+    event.respondWith(Response.redirect(demo.href));
     return;
   }
-  event.respondWith(fetch(request).then((response) => {
+  // Keep the navigation URL and revalidate HTML so a cached shell can't
+  // reference bundles that disappeared with the previous Pages deployment.
+  const responsePromise = documentRequest
+    ? fetch(new URL('demo.html', self.registration.scope), { cache: 'no-cache' })
+    : fetch(request);
+  event.respondWith(responsePromise.then((response) => {
     const headers = new Headers(response.headers);
     headers.set('Cross-Origin-Opener-Policy', 'same-origin');
     headers.set('Cross-Origin-Embedder-Policy', 'require-corp');

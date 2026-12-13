@@ -7,6 +7,10 @@ config.resolver.assetExts.push('wasm');
 
 if (process.env.WEB_DEMO === '1') {
   config.resolver.resolveRequest = (context, name, platform) => {
+    if (platform === 'web' && name === './wa-sqlite/AccessHandlePoolVFS' &&
+        context.originModulePath.replaceAll('\\', '/').endsWith('/expo-sqlite/web/worker.ts')) {
+      return { type: 'sourceFile', filePath: require.resolve('./demo/memory-storage.js') };
+    }
     if (platform === 'web' && name === '@/features/edit-times/date-time-fields') {
       return { type: 'sourceFile', filePath: require.resolve('./demo/date-time-fields.tsx') };
     }
