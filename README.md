@@ -14,6 +14,20 @@ derives wear time from timestamped IN/OUT events.
 - Keeps normal tracking independent of accounts and network access
 - Offers six free, locally stored color themes on iPhone
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/ios/tray_in.PNG" alt="Aligner tracker — trays in" width="240" />
+  <img src="screenshots/ios/tray_out.PNG" alt="Aligner tracker — trays out" width="240" />
+  <img src="screenshots/ios/retainer_mode.PNG" alt="Retainer Mode" width="240" />
+</p>
+
+<p align="center">
+  <img src="screenshots/ios/treatment_plan.PNG" alt="Treatment plan" width="240" />
+  <img src="screenshots/ios/notifications.PNG" alt="Notification settings" width="240" />
+  <img src="screenshots/ios/menu.PNG" alt="App menu" width="240" />
+</p>
+
 ## Availability
 
 Aligner Tracker is coming soon to the Apple App Store for iPhone. An Android
