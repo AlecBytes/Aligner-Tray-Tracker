@@ -14,6 +14,12 @@ derives wear time from timestamped IN/OUT events.
 - Keeps normal tracking independent of accounts and network access
 - Offers six free, locally stored color themes on iPhone
 
+## Availability
+
+Aligner Tracker is coming soon to the Apple App Store for iPhone. An Android
+release on Google Play is planned to follow. Store links will be added here
+when the app becomes available.
+
 ## Status
 
 The core iPhone tracker, treatment setup, tray history, event corrections,
@@ -50,20 +56,6 @@ separately so they do not complicate the core offline workflow.
 - SQLite for on-device persistence
 - Expo Notifications for local reminders
 - Optional Supabase backup and RevenueCat paid access integrations
-
-## Quick start
-
-Requires Node.js 22.13.0 (see [`.nvmrc`](.nvmrc)) and npm.
-
-```sh
-nvm use
-npm install
-npm start
-```
-
-`npm start` is the canonical development command. For device builds, WSL tunnel
-setup, validation commands, build variants, and purchase testing, see the
-[development guide](docs/development.md).
 
 ## Documentation
 
