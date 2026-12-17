@@ -182,6 +182,16 @@ When it is enabled or its duration changes:
 - if the new target is still in the future, schedule it
 - if the new target has already passed, do not fire an immediate catch-up notification; wait for the next OUT session
 
+## Strict Mode (planned post-1.0 enhancement)
+
+See [Strict Mode — Phase 1](strict-mode.md) for the optional iOS system-alarm
+delivery policy. It extends the existing OUT reminder deadline and persistent
+cadence; it does not add a parallel timer or change normal notification
+behavior when disabled. Strict Mode and repeat alarms default off and remain
+free. The linked specification governs alarm delivery, authorization, fallback,
+and reconciliation. Screen Time restrictions and dismissal challenges are not
+part of Phase 1.
+
 ## Tray Change Reminder Scheduling
 
 The tray-change due date is derived from:
