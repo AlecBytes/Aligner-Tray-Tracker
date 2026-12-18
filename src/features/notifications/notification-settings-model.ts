@@ -6,6 +6,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: Settings = {
   outPersistentReminderIntervalMinutes: 5,
   trayChangeReminderEnabled: true,
   trayChangeOverdueReminderEnabled: false,
+  strictModeEnabled: false,
+  strictModeRepeatAlarmsEnabled: false,
   trayChangeReminderHour: 9,
   trayChangeReminderMinute: 0,
 };

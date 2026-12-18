@@ -17,6 +17,7 @@ struct AlignerReminder: Sendable {
   let fingerprint: String
   let kind: AlignerReminderKind
   let scheduledAt: Date
+  var initialOUT = false
 }
 
 struct AlignerScheduledReminder: Sendable {
@@ -64,10 +65,26 @@ actor AlignerTrackerNotificationCoordinator {
     let canSchedule = authorization == .authorized
       || authorization == .provisional
       || authorization == .ephemeral
-    let snapshot = try AlignerTrackerStore.loadNotificationSnapshot()
-    let desired = canSchedule
+    let client = StrictModeAlarms.client
+    let snapshot: AlignerNotificationSnapshot?
+    do {
+      snapshot = try AlignerTrackerStore.loadNotificationSnapshot()
+    } catch AlignerTrackerStoreError.invalidTrackerState {
+      if let client {
+        _ = await StrictModeAlarms.reconcile(snapshot: nil, reminders: [], client: client)
+      }
+      throw AlignerTrackerStoreError.invalidTrackerState
+    }
+    let reminders = canSchedule || client != nil
       ? AlignerTrackerReminderPolicy.build(snapshot: snapshot, now: now)
       : []
+    var delivery = StrictAlarmDelivery()
+    if let client {
+      delivery = await StrictModeAlarms.reconcile(
+        snapshot: snapshot, reminders: reminders, client: client
+      )
+    }
+    let desired = canSchedule ? delivery.ordinary(reminders) : []
     let pending = await center.pendingNotificationRequests()
 
     let reconciliation = AlignerTrackerReminderPolicy.plan(
@@ -87,6 +104,7 @@ actor AlignerTrackerNotificationCoordinator {
       )
     }
 
+    var failed = delivery.failed
     for reminder in reconciliation.schedule {
       let content = UNMutableNotificationContent()
       content.title = "Aligner Tracker"
@@ -119,9 +137,14 @@ actor AlignerTrackerNotificationCoordinator {
           repeats: false
         )
       )
-      try await center.add(request)
+      // One rejected request must not prevent delivery of the remaining series.
+      do { try await center.add(request) }
+      catch { failed = true }
     }
+    if failed { throw ReminderError.updateFailed }
   }
+
+  private enum ReminderError: Error { case updateFailed }
 
   private static func identifier(for reminder: AlignerReminder) -> String {
     switch reminder.kind {
@@ -136,6 +159,15 @@ actor AlignerTrackerNotificationCoordinator {
 }
 
 enum AlignerTrackerReminderPolicy {
+  static func outDeadline(_ snapshot: AlignerNotificationSnapshot) -> Date {
+    Date(timeIntervalSince1970: Double(snapshot.latestPunch.timestamp) / 1_000)
+      .addingTimeInterval(TimeInterval(snapshot.settings.outReminderMinutes * 60))
+  }
+
+  static func persistentInterval(_ snapshot: AlignerNotificationSnapshot) -> TimeInterval {
+    TimeInterval(snapshot.settings.outPersistentReminderIntervalMinutes * 60)
+  }
+
   static func build(
     snapshot: AlignerNotificationSnapshot?,
     now: Date,
@@ -217,14 +249,8 @@ enum AlignerTrackerReminderPolicy {
 
     if snapshot.settings.outReminderEnabled,
        snapshot.latestPunch.status == .outTrays {
-      let latestPunchAt = Date(
-        timeIntervalSince1970: Double(snapshot.latestPunch.timestamp) / 1_000
-      )
-      let initialInterval = TimeInterval(snapshot.settings.outReminderMinutes * 60)
-      let persistentInterval = TimeInterval(
-        snapshot.settings.outPersistentReminderIntervalMinutes * 60
-      )
-      let initialReminderAt = latestPunchAt.addingTimeInterval(initialInterval)
+      let initialReminderAt = outDeadline(snapshot)
+      let persistentInterval = Self.persistentInterval(snapshot)
       let firstReminderAt: Date
       if initialReminderAt > now {
         firstReminderAt = initialReminderAt
@@ -253,7 +279,8 @@ enum AlignerTrackerReminderPolicy {
               subject: snapshot.trayPeriodId
             ),
             kind: .outTooLong,
-            scheduledAt: scheduledAt
+            scheduledAt: scheduledAt,
+            initialOUT: isInitialReminder
           )
         )
       }

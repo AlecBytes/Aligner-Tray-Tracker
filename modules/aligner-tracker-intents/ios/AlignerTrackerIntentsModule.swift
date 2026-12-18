@@ -71,6 +71,10 @@ public class AlignerTrackerIntentsModule: Module {
       return bridged
     }
 
+    AsyncFunction("alarmPermission") { (request: Bool) async -> String in
+      await StrictModeAlarms.permission(request: request)
+    }
+
     AsyncFunction("reconcileNotifications") { () async -> Bool in
       do {
         try await AlignerTrackerNotificationCoordinator.shared.reconcile()

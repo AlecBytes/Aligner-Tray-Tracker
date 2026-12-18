@@ -41,6 +41,8 @@ struct AlignerNotificationSettings: Sendable {
   let trayChangeReminderHour: Int
   let trayChangeReminderMinute: Int
   let trayChangeOverdueReminderEnabled: Bool
+  var strictModeEnabled = false
+  var strictModeRepeatAlarmsEnabled = false
 }
 
 struct AlignerNotificationSnapshot: Sendable {
@@ -151,7 +153,7 @@ private final class AlignerSQLiteConnection {
 
 enum AlignerTrackerStore {
   private static let minimumSupportedDatabaseVersion = 4
-  private static let maximumSupportedDatabaseVersion = 8
+  private static let maximumSupportedDatabaseVersion = 9
 
   private static func hasActiveRetainer(_ connection: AlignerSQLiteConnection) throws -> Bool {
     let version = try connection.prepare("PRAGMA user_version")
@@ -295,7 +297,7 @@ enum AlignerTrackerStore {
       }
     }
     let activeTrayPeriodIds = try loadActiveTrayPeriodIds(connection)
-    guard !activeTrayPeriodIds.isEmpty else {
+    guard !activeTrayPeriodIds.isEmpty, try !hasActiveRetainer(connection) else {
       try connection.execute("COMMIT")
       transactionFinished = true
       return nil
@@ -308,7 +310,6 @@ enum AlignerTrackerStore {
     let trackerStatement = try connection.prepare(
       """
       SELECT
-        tray_periods.treatment_id,
         tray_periods.tray_number,
         tray_periods.started_at,
         treatment_plan_versions.total_trays,
@@ -332,15 +333,14 @@ enum AlignerTrackerStore {
       throw AlignerTrackerStoreError.invalidTrackerState
     }
 
-    let treatmentId = exsqlite3_column_int64(trackerStatement, 0)
-    let currentTrayNumber = Int(exsqlite3_column_int64(trackerStatement, 1))
-    let trayStartedAt = exsqlite3_column_int64(trackerStatement, 2)
-    let totalTrays = Int(exsqlite3_column_int64(trackerStatement, 3))
-    let daysPerTray = Int(exsqlite3_column_int64(trackerStatement, 4))
+    let currentTrayNumber = Int(exsqlite3_column_int64(trackerStatement, 0))
+    let trayStartedAt = exsqlite3_column_int64(trackerStatement, 1)
+    let totalTrays = Int(exsqlite3_column_int64(trackerStatement, 2))
+    let daysPerTray = Int(exsqlite3_column_int64(trackerStatement, 3))
 
     guard let latestPunch = try loadLatestPunch(
       connection,
-      treatmentId: treatmentId
+      trayPeriodId: trayPeriodId
     ) else {
       throw AlignerTrackerStoreError.invalidTrackerState
     }
@@ -636,25 +636,6 @@ enum AlignerTrackerStore {
     )
   }
 
-  private static func loadLatestPunch(
-    _ connection: AlignerSQLiteConnection,
-    treatmentId: Int64
-  ) throws -> AlignerWearPunch? {
-    let statement = try connection.prepare(
-      """
-      SELECT wear_punches.id, wear_punches.status, wear_punches.timestamp
-      FROM wear_punches
-      JOIN tray_periods ON tray_periods.id = wear_punches.tray_period_id
-      WHERE tray_periods.treatment_id = ?
-      ORDER BY wear_punches.timestamp DESC, wear_punches.id DESC
-      LIMIT 1
-      """
-    )
-    defer { exsqlite3_finalize(statement) }
-    exsqlite3_bind_int64(statement, 1, treatmentId)
-    return try readPunch(statement)
-  }
-
   private static func readPunch(_ statement: OpaquePointer) throws -> AlignerWearPunch? {
     let stepResult = exsqlite3_step(statement)
     guard stepResult == SQLITE_ROW else {
@@ -683,6 +664,8 @@ enum AlignerTrackerStore {
     guard exsqlite3_step(versionStatement) == SQLITE_ROW else {
       throw AlignerTrackerStoreError.invalidTrackerState
     }
+    let strictColumns = exsqlite3_column_int(versionStatement, 0) >= 9
+      ? "strict_mode_enabled, strict_mode_repeat_alarms_enabled" : "0, 0"
     let overdueColumn = exsqlite3_column_int(versionStatement, 0) >= 7
       ? "tray_change_overdue_reminder_enabled" : "0"
     let statement = try connection.prepare(
@@ -694,7 +677,7 @@ enum AlignerTrackerStore {
         tray_change_reminder_enabled,
         tray_change_reminder_hour,
         tray_change_reminder_minute,
-        \(overdueColumn)
+        \(overdueColumn), \(strictColumns)
       FROM settings
       WHERE id = 1
       """
@@ -710,7 +693,9 @@ enum AlignerTrackerStore {
       trayChangeReminderEnabled: exsqlite3_column_int(statement, 3) == 1,
       trayChangeReminderHour: Int(exsqlite3_column_int64(statement, 4)),
       trayChangeReminderMinute: Int(exsqlite3_column_int64(statement, 5)),
-      trayChangeOverdueReminderEnabled: exsqlite3_column_int(statement, 6) == 1
+      trayChangeOverdueReminderEnabled: exsqlite3_column_int(statement, 6) == 1,
+      strictModeEnabled: exsqlite3_column_int(statement, 7) == 1,
+      strictModeRepeatAlarmsEnabled: exsqlite3_column_int(statement, 8) == 1
     )
   }
 }

@@ -10,6 +10,8 @@ type SettingsRow = {
   tray_change_reminder_hour: number;
   tray_change_reminder_minute: number;
   tray_change_overdue_reminder_enabled: number;
+  strict_mode_enabled: number;
+  strict_mode_repeat_alarms_enabled: number;
 };
 
 function mapSettings(row: SettingsRow): Settings {
@@ -22,6 +24,8 @@ function mapSettings(row: SettingsRow): Settings {
     trayChangeReminderHour: row.tray_change_reminder_hour,
     trayChangeReminderMinute: row.tray_change_reminder_minute,
     trayChangeOverdueReminderEnabled: row.tray_change_overdue_reminder_enabled === 1,
+    strictModeEnabled: row.strict_mode_enabled === 1,
+    strictModeRepeatAlarmsEnabled: row.strict_mode_repeat_alarms_enabled === 1,
   };
 }
 
@@ -34,7 +38,9 @@ export async function getNotificationSettings(db: SQLiteDatabase): Promise<Setti
        tray_change_reminder_enabled,
        tray_change_reminder_hour,
        tray_change_reminder_minute,
-       tray_change_overdue_reminder_enabled
+       tray_change_overdue_reminder_enabled,
+       strict_mode_enabled,
+       strict_mode_repeat_alarms_enabled
      FROM settings
      WHERE id = 1`,
   );
@@ -55,7 +61,9 @@ export async function updateNotificationSettings(db: SQLiteDatabase, settings: S
          tray_change_reminder_enabled = ?,
          tray_change_reminder_hour = ?,
          tray_change_reminder_minute = ?,
-         tray_change_overdue_reminder_enabled = ?
+         tray_change_overdue_reminder_enabled = ?,
+         strict_mode_enabled = ?,
+         strict_mode_repeat_alarms_enabled = ?
      WHERE id = 1`,
     settings.outReminderEnabled ? 1 : 0,
     settings.outReminderMinutes,
@@ -64,6 +72,8 @@ export async function updateNotificationSettings(db: SQLiteDatabase, settings: S
     settings.trayChangeReminderHour,
     settings.trayChangeReminderMinute,
     settings.trayChangeOverdueReminderEnabled ? 1 : 0,
+    settings.strictModeEnabled ? 1 : 0,
+    settings.strictModeRepeatAlarmsEnabled ? 1 : 0,
   );
 
   if (result.changes !== 1) {

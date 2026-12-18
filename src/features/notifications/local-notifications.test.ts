@@ -4,6 +4,12 @@ import { Platform } from 'react-native';
 import { reconcileLocalNotifications } from '@/features/notifications/local-notifications';
 import { updateNotificationSettings } from '@/features/notifications/notification-settings-repository';
 
+const mockNativeReconcile = jest.fn();
+jest.mock('@/features/siri/aligner-tracker-intents', () => ({
+  isNativeWearStatusAvailable: () => true,
+  reconcileNativeNotifications: () => mockNativeReconcile(),
+}));
+
 const mockGetPermissionsAsync = jest.fn();
 const mockGetAllScheduledNotificationsAsync = jest.fn();
 const mockScheduleNotificationAsync = jest.fn();
@@ -54,6 +60,8 @@ describe('notification failure isolation', () => {
       outPersistentReminderIntervalMinutes: 5,
       trayChangeReminderEnabled: true,
       trayChangeOverdueReminderEnabled: true,
+      strictModeEnabled: true,
+      strictModeRepeatAlarmsEnabled: true,
       trayChangeReminderHour: 9,
       trayChangeReminderMinute: 0,
     };
@@ -68,6 +76,29 @@ describe('notification failure isolation', () => {
 
     expect(runAsync).toHaveBeenCalledTimes(1);
     expect(mockGetPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(mockNativeReconcile).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['setup', 'retainer'])('runs native alarm cleanup during %s without Expo permission', async (mode) => {
+    const original = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
+    const db = {
+      getFirstAsync: async (sql: string) => sql.includes('AS retainer_id') && mode === 'retainer'
+        ? { retainer_id: 1, retainer_treatment_id: 1 } : sql.includes('FROM settings') ? {} : null,
+    } as unknown as SQLiteDatabase;
+    mockGetPermissionsAsync.mockResolvedValue({ granted: false, status: 'denied' });
+    mockGetAllScheduledNotificationsAsync.mockResolvedValue([]);
+    mockNativeReconcile.mockResolvedValue(false);
+    const onFailure = jest.fn();
+    try {
+      await reconcileLocalNotifications(db, { onFailure });
+      expect(mockGetAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+      expect(mockNativeReconcile).toHaveBeenCalledTimes(1);
+      expect(onFailure).toHaveBeenCalledTimes(1);
+      expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: original });
+    }
   });
 
   it.each([true, false])('reconciles the overdue series with permission granted = %s', async (granted) => {
@@ -90,6 +121,8 @@ describe('notification failure isolation', () => {
       out_persistent_reminder_interval_minutes: 5, tray_change_reminder_enabled: 1,
       tray_change_reminder_hour: 9, tray_change_reminder_minute: 0,
       tray_change_overdue_reminder_enabled: 1,
+      strict_mode_enabled: 1,
+      strict_mode_repeat_alarms_enabled: 1,
     }));
     try {
       await reconcileLocalNotifications({ getFirstAsync } as unknown as SQLiteDatabase, { requestPermission: true });

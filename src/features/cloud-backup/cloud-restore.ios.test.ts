@@ -150,7 +150,20 @@ describe('native cloud restore service', () => {
       recoveryPoint,
     );
     expect(importBackupSnapshot).toHaveBeenCalledWith(db, expect.anything());
-    expect(reconcileLocalNotifications).toHaveBeenCalledWith(db);
+    expect(reconcileLocalNotifications).toHaveBeenCalledWith(db, { onFailure: expect.any(Function) });
+  });
+
+  it('reports native reminder warnings without undoing the imported data', async () => {
+    const service = restoreClient();
+    jest.mocked(getConfiguredCloudBackupClient).mockResolvedValue(service.client as never);
+    jest.mocked(reconcileLocalNotifications).mockImplementationOnce(async (_, options) => {
+      options?.onFailure?.();
+    });
+    await expect(restoreRecoveryPoint(db, recoveryPoint)).resolves.toEqual({
+      status: 'restored',
+      reminders: 'needsAttention',
+    });
+    expect(importBackupSnapshot).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a successful restore when notification reconciliation fails', async () => {

@@ -193,7 +193,7 @@ describe('atomic backup restore repository', () => {
     expect(database.state.plans[0]?.[0]).toBe(11);
     expect(database.state.trayPeriods[0]?.[0]).toBe(21);
     expect(database.state.punches.map((row) => row[0])).toEqual([31, 32]);
-    expect(database.state.settings).toEqual([0, 60, 10, 1, 18, 30, 0, 1]);
+    expect(database.state.settings).toEqual([0, 60, 10, 1, 18, 30, 0, 0, 0, 1]);
     expect(database.state.appInstallation).toBe('installation-kept');
     expect(database.finalized).toHaveLength(4);
   });
@@ -202,7 +202,10 @@ describe('atomic backup restore repository', () => {
     const database = createRestoreDatabase();
     const value = snapshot();
     value.payload.notificationSettings.trayChangeOverdueReminderEnabled = enabled;
+    value.payload.notificationSettings.strictModeEnabled = enabled;
+    value.payload.notificationSettings.strictModeRepeatAlarmsEnabled = !enabled;
     await importBackupSnapshot(database.db, value, 500);
+    expect(database.state.settings.slice(7, 9)).toEqual([Number(enabled), Number(!enabled)]);
     expect(database.state.settings[6]).toBe(enabled ? 1 : 0);
   });
 

@@ -103,20 +103,26 @@ describe('downloaded restore snapshot validation', () => {
   it.each([true, false])('verifies a new backup with overdue preference %s', async (enabled) => {
     const value = envelope();
     value.payload.notificationSettings.trayChangeOverdueReminderEnabled = enabled;
+    value.payload.notificationSettings.strictModeEnabled = enabled;
+    value.payload.notificationSettings.strictModeRepeatAlarmsEnabled = !enabled;
     const text = canonicalBackupSnapshotEnvelopeJson(value);
     await expect(validateDownloadedBackupSnapshot(encode(text), await recoveryPointFor(value, text)))
       .resolves.toEqual(value);
   });
 
-  it.each([null, 0, 1, 'true'])('rejects a present non-boolean overdue preference: %s', async (invalid) => {
-    const value = envelope();
-    const text = JSON.stringify({ ...value, payload: { ...value.payload, notificationSettings: {
-      ...value.payload.notificationSettings, trayChangeOverdueReminderEnabled: invalid,
-    } } });
-    const point = await recoveryPointFor(value, text);
-    await expect(validateDownloadedBackupSnapshot(encode(text), point))
-      .rejects.toMatchObject({ kind: 'invalidSnapshot' });
-  });
+  it.each(['trayChangeOverdueReminderEnabled', 'strictModeEnabled', 'strictModeRepeatAlarmsEnabled'])(
+    'rejects non-boolean %s', async (key) => {
+      for (const invalid of [null, 0, 1, 'true']) {
+        const value = envelope();
+        const text = JSON.stringify({ ...value, payload: { ...value.payload, notificationSettings: {
+          ...value.payload.notificationSettings, [key]: invalid,
+        } } });
+        const point = await recoveryPointFor(value, text);
+        await expect(validateDownloadedBackupSnapshot(encode(text), point))
+          .rejects.toMatchObject({ kind: 'invalidSnapshot' });
+      }
+    },
+  );
 
   it('accepts a canonical, matching, operational V1 snapshot', async () => {
     const value = envelope();

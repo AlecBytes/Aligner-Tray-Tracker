@@ -460,9 +460,9 @@ write transaction.
 
 The native store is coupled to the SQLite schema even though migrations are owned by
 TypeScript. It must accept only an explicitly reviewed `PRAGMA user_version` range.
-The current implementation accepts versions 4 through 7; version 7 is the current
-`DATABASE_VERSION`. Version 7 leaves
-the native tracker queries compatible.
+The native store accepts versions 4 through 9. Schema 9 adds the two Strict Mode
+preferences. Native reads on older schemas default both to false until the app
+runs its migrations.
 
 Whenever a migration increments `DATABASE_VERSION`, even for columns unused by
 the native module, the same change must:

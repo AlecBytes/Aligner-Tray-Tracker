@@ -1,3 +1,4 @@
+const mockAlarmPermission = jest.fn();
 const mockEnsureWearStatus = jest.fn();
 const mockCommitWearStatus = jest.fn();
 const mockReconcileNotifications = jest.fn();
@@ -7,6 +8,7 @@ const mockAddListener = jest.fn();
 jest.mock('../../../modules/aligner-tracker-intents', () => ({
   __esModule: true,
   default: {
+    alarmPermission: mockAlarmPermission,
     addListener: mockAddListener,
     commitWearStatus: mockCommitWearStatus,
     ensureWearStatus: mockEnsureWearStatus,
@@ -19,6 +21,7 @@ jest.mock('../../../modules/aligner-tracker-intents', () => ({
 // eslint-disable-next-line import/first
 import {
   addWearStatusChangedListener,
+  alarmPermission,
   commitWearStatus,
   ensureWearStatus,
   isNativeWearStatusAvailable,
@@ -29,6 +32,14 @@ import {
 describe('Aligner Tracker App Intents bridge', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('only requests alarms explicitly and isolates authorization errors', async () => {
+    mockAlarmPermission.mockResolvedValueOnce('undetermined').mockRejectedValueOnce(new Error());
+    await expect(alarmPermission()).resolves.toBe('undetermined');
+    await expect(alarmPermission(true)).resolves.toBe('unavailable');
+    expect(mockAlarmPermission.mock.calls).toEqual([[false], [true]]);
+    expect(mockReconcileNotifications).not.toHaveBeenCalled();
   });
 
   it('passes the requested end state and invocation timestamp to native code', async () => {

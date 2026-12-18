@@ -1,4 +1,5 @@
 const isDevelopment = process.env.APP_VARIANT === 'development';
+const strictModeEnabled = isDevelopment || process.env.APP_VARIANT === 'preview';
 const companionFeaturesEnabled = process.env.APP_VARIANT !== 'production';
 const appleTeamId = process.env.APPLE_TEAM_ID;
 const paidAccessMode = process.env.EXPO_PUBLIC_PAID_ACCESS_MODE;
@@ -46,10 +47,16 @@ export default ({ config }) => ({
     bundleIdentifier: isDevelopment
       ? 'com.alecsbytes.alignertraytracker.dev'
       : 'com.alecsbytes.alignertraytracker',
+    // Older native stores reject schema 9. Keep these updates off schema 8 binaries.
+    runtimeVersion: `${config.version}-db9`,
     deploymentTarget: '16.4',
     usesAppleSignIn: cloudBackupEnabled,
     infoPlist: {
       ...config.ios?.infoPlist,
+      AlignerTrackerStrictModeEnabled: strictModeEnabled,
+      ...(strictModeEnabled && {
+        NSAlarmKitUsageDescription: 'Strict Mode uses alarms to remind you when your aligners have been out too long.',
+      }),
       AlignerTrackerCompanionFeaturesEnabled: companionFeaturesEnabled,
     },
   },
