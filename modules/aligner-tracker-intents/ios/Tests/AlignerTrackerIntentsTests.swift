@@ -104,13 +104,35 @@ final class AlignerTrackerStoreTests: XCTestCase {
     }
   }
 
-  func testOverdueNotificationPreferenceAcrossSupportedSchemas() throws {
-    for version in [4, 5, 6, 7] {
+  func testNewTrayCannotInheritPreviousOUTAlarm() throws {
+    let database = try makeDatabase(databaseVersion: 9, initialStatus: "OUT")
+    try execute("""
+      UPDATE settings SET strict_mode_enabled = 1;
+      UPDATE tray_periods SET ended_at = 2000;
+      INSERT INTO tray_periods VALUES (2, 1, 2, 2000, NULL);
+      """, databaseURL: database)
+    XCTAssertThrowsError(try AlignerTrackerStore.loadNotificationSnapshot(databaseURL: database)) { error in
+      guard case AlignerTrackerStoreError.invalidTrackerState = error else {
+        return XCTFail("An empty active tray has no valid OUT session")
+      }
+    }
+  }
+
+  func testNotificationPreferencesAcrossSupportedSchemas() throws {
+    for version in [4, 5, 6, 7, 8, 9] {
       let database = try makeDatabase(databaseVersion: version, initialStatus: "IN")
       let original = try XCTUnwrap(AlignerTrackerStore.loadNotificationSnapshot(databaseURL: database))
       XCTAssertFalse(original.settings.trayChangeOverdueReminderEnabled)
-      if version == 7 {
-        try execute("UPDATE settings SET tray_change_overdue_reminder_enabled = 1", database: database)
+      XCTAssertFalse(original.settings.strictModeEnabled)
+      XCTAssertFalse(original.settings.strictModeRepeatAlarmsEnabled)
+      if version == 9 {
+        try execute("UPDATE settings SET strict_mode_enabled = 1, strict_mode_repeat_alarms_enabled = 1", databaseURL: database)
+        let settings = try XCTUnwrap(AlignerTrackerStore.loadNotificationSnapshot(databaseURL: database)).settings
+        XCTAssertTrue(settings.strictModeEnabled)
+        XCTAssertTrue(settings.strictModeRepeatAlarmsEnabled)
+      }
+      if version >= 7 {
+        try execute("UPDATE settings SET tray_change_overdue_reminder_enabled = 1", databaseURL: database)
         let enabled = try XCTUnwrap(AlignerTrackerStore.loadNotificationSnapshot(databaseURL: database))
         XCTAssertTrue(enabled.settings.trayChangeOverdueReminderEnabled)
       }
@@ -118,7 +140,7 @@ final class AlignerTrackerStoreTests: XCTestCase {
   }
 
   func testDatabaseSchemaCompatibilityIsBounded() throws {
-    for version in [4, 5, 6, 7] {
+    for version in [4, 5, 6, 7, 8, 9] {
       let database = try makeDatabase(
         databaseVersion: version,
         initialStatus: "IN"
@@ -150,7 +172,7 @@ final class AlignerTrackerStoreTests: XCTestCase {
     XCTAssertEqual(try punchCount(migrationDatabase), 1)
 
     let newerDatabase = try makeDatabase(
-      databaseVersion: 9,
+      databaseVersion: 10,
       initialStatus: "IN"
     )
     XCTAssertThrowsError(
@@ -203,7 +225,7 @@ final class AlignerTrackerStoreTests: XCTestCase {
       return XCTFail("Expected initialized data without a treatment to remain distinct.")
     }
 
-    for version in [4, 5, 6, 7] {
+    for version in [4, 5, 6, 7, 8, 9] {
       let supportedDatabase = try makeDatabase(
         databaseVersion: version,
         initialStatus: "IN"
@@ -220,7 +242,7 @@ final class AlignerTrackerStoreTests: XCTestCase {
     }
 
     let newerDatabase = try makeDatabase(
-      databaseVersion: 9,
+      databaseVersion: 10,
       initialStatus: "IN"
     )
     do {
@@ -685,6 +707,12 @@ final class AlignerTrackerStoreTests: XCTestCase {
       )
     }
 
+    if databaseVersion >= 9 {
+      try execute("""
+        ALTER TABLE settings ADD COLUMN strict_mode_enabled INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE settings ADD COLUMN strict_mode_repeat_alarms_enabled INTEGER NOT NULL DEFAULT 0;
+        """, database: database)
+    }
     if databaseVersion >= 8 {
       try execute("""
         ALTER TABLE treatments ADD COLUMN completed_at INTEGER;

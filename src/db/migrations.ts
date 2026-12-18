@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-export const DATABASE_VERSION = 8;
+export const DATABASE_VERSION = 9;
 
 type DuplicateActiveTrayPeriodsRow = {
   active_period_count: number;
@@ -260,6 +260,17 @@ export async function migrateDatabase(db: SQLiteDatabase) {
       }
       await db.execAsync(migrationEight);
       await db.execAsync('PRAGMA user_version = 8');
+    });
+  }
+  if (currentVersion < 9) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE settings ADD COLUMN strict_mode_enabled INTEGER NOT NULL DEFAULT 0
+          CHECK (strict_mode_enabled IN (0, 1));
+        ALTER TABLE settings ADD COLUMN strict_mode_repeat_alarms_enabled INTEGER NOT NULL DEFAULT 0
+          CHECK (strict_mode_repeat_alarms_enabled IN (0, 1));
+      `);
+      await db.execAsync('PRAGMA user_version = 9');
     });
   }
 }

@@ -89,7 +89,7 @@ describe('active tray migration SQLite behavior', () => {
 
       await migrateDatabase(db);
 
-      expect(sqlite.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 8 });
+      expect(sqlite.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 9 });
       expect(() =>
         sqlite.exec(`
           INSERT INTO tray_periods (treatment_id, tray_number, started_at, ended_at)
@@ -154,7 +154,7 @@ describe('active tray migration SQLite behavior', () => {
   });
 });
 
-describe('overdue preference migration', () => {
+describe('notification preference migrations', () => {
   it('adds a constrained default-off preference to version 6 without changing saved data', async () => {
     const { db, sqlite } = createVersionFourDatabase();
     try {
@@ -168,14 +168,19 @@ describe('overdue preference migration', () => {
       await migrateDatabase(db);
       expect(sqlite.prepare('SELECT * FROM settings').get()).toEqual({
         ...before, tray_change_overdue_reminder_enabled: 0,
+        strict_mode_enabled: 0, strict_mode_repeat_alarms_enabled: 0,
       });
-      expect(sqlite.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 });
+      expect(sqlite.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 });
       sqlite.exec('UPDATE settings SET tray_change_overdue_reminder_enabled = 1');
       await migrateDatabase(db);
       expect(sqlite.prepare('SELECT tray_change_overdue_reminder_enabled AS enabled FROM settings').get())
         .toEqual({ enabled: 1 });
       for (const invalid of ['2', '-1', 'NULL']) {
-        expect(() => sqlite.exec(`UPDATE settings SET tray_change_overdue_reminder_enabled = ${invalid}`)).toThrow();
+        for (const column of [
+          'tray_change_overdue_reminder_enabled', 'strict_mode_enabled', 'strict_mode_repeat_alarms_enabled',
+        ]) {
+          expect(() => sqlite.exec(`UPDATE settings SET ${column} = ${invalid}`)).toThrow();
+        }
       }
     } finally {
       sqlite.close();
@@ -189,7 +194,9 @@ describe('overdue preference migration', () => {
       await migrateDatabase(db);
       expect(sqlite.prepare('SELECT tray_change_overdue_reminder_enabled AS enabled FROM settings').get())
         .toEqual({ enabled: 0 });
-      expect(sqlite.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 });
+      expect(sqlite.prepare('SELECT strict_mode_enabled, strict_mode_repeat_alarms_enabled FROM settings').get())
+        .toEqual({ strict_mode_enabled: 0, strict_mode_repeat_alarms_enabled: 0 });
+      expect(sqlite.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 });
     } finally {
       sqlite.close();
     }

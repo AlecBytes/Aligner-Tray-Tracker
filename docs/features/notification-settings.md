@@ -129,8 +129,8 @@ Existing users should receive defaults that preserve current behavior where prac
 The overdue reminder preference adds `trayChangeOverdueReminderEnabled` to the settings
 type and `tray_change_overdue_reminder_enabled` to SQLite using the existing
 boolean storage convention, constrained to 0 or 1 and defaulting to 0. Migration 7
-preserves existing preferences. Native Swift accepts schema versions 4–7 and reads
-false on older schemas without running migrations.
+preserves existing preferences. Native Swift accepts schema versions 4 through 9.
+It reads missing overdue and Strict Mode preferences as false without running migrations.
 
 Include the preference in new backups. When reading older backups that omit it,
 default it to false; a present value must be a boolean. See the settings

@@ -14,6 +14,7 @@ type AlignerTrackerIntentsEvents = {
 declare class AlignerTrackerIntentsModule extends NativeModule<AlignerTrackerIntentsEvents> {
   commitWearStatus(status: WearStatus, timestamp: number): Promise<CommitWearStatusResult>;
   ensureWearStatus(status: WearStatus, timestamp: number): Promise<EnsureWearStatusResult>;
+  alarmPermission(request: boolean): Promise<'disabled' | 'unsupported' | 'unavailable' | 'granted' | 'denied' | 'undetermined'>;
   reconcileNotifications(): Promise<boolean>;
   refreshWatchTrackerSnapshot(): Promise<boolean>;
 }

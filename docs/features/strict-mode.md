@@ -46,6 +46,21 @@ Example: OUT at 12:00, deadline at 12:45, interval 5 minutes. With Strict Mode o
 - Reconcile after relevant committed mutations, including IN/OUT, undo/redo, punch corrections, tray change, treatment changes/retainer entry, notification settings, restore/reset and startup/resume. If a native Siri/watch path changes wear status, it must use the same reconciliation when those features are enabled. Check latest committed state at execution time; do not act on stale queued data. Stop/cancel pending and alerting alarms on invalidation without holding the foreground tracker visual-response path open.
 - A scheduling, cancellation, or authorization failure must not undo a wear punch or prevent tracking. Surface a concise reminder warning; retry on a relevant reconciliation event. Preserve normal fallback where possible and verify failure paths do not leave stale active alarms. No network, cloud infrastructure, background polling, repeating background timers, or auth.
 
+## Native build and release scope
+
+Only explicit `development` and `preview` values of `APP_VARIANT` enable the native Strict Mode flag and add `NSAlarmKitUsageDescription`. Production, unknown and unset variants disable the feature, including after restoring enabled preferences. The local module uses fixed system alarms with the standard Stop action. The minimum iOS version remains 16.4. No widget, entitlement or third-party package is required.
+
+Rebuild with the iOS 26 SDK. The iOS update runtime uses the app version with a `-db9` suffix so older binaries cannot receive the schema 9 migration through EAS Update. The Android runtime and the marketing version are unchanged.
+
+### Outstanding native verification
+
+These checks require a new build. Record the build, OS version and device with the results before release.
+
+- [ ] Build the app and run the local module's XCTest target on macOS, including `StrictModeAlarmTests`, store compatibility, shared policy fixtures and serialized reconciliation. Test upgrade from schema 8 before and after the first launch.
+- [ ] On iOS 26+, test the physical-device delivery and permission matrix below. Compare actual firing times with the original OUT deadline. Stop one alert and verify unchanged wear history and future reminders.
+- [ ] Separately verify cancellation of both ringing and pending alarms for every invalidation below, including rapid changes, restart, Siri and Watch when enabled. Confirm one-tap IN remains responsive and check for duplicates after resume.
+- [ ] Test ordinary reminders on an older supported iPhone. Inspect a production build for hidden controls, no alarm permission prompt and ordinary delivery after restoring enabled preferences.
+
 ## Validation and release gates
 
 - Existing users, older backups and new installs default off; standard behavior and persistent cadence unchanged.

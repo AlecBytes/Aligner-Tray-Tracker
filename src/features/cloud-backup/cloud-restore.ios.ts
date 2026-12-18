@@ -138,8 +138,9 @@ export async function restoreRecoveryPoint(
 
     try {
       await reconcileAutomaticOut(db);
-      await reconcileLocalNotifications(db);
-      return { status: 'restored', reminders: 'reconciled' };
+      let failed = false;
+      await reconcileLocalNotifications(db, { onFailure: () => { failed = true; } });
+      return { status: 'restored', reminders: failed ? 'needsAttention' : 'reconciled' };
     } catch {
       return { status: 'restored', reminders: 'needsAttention' };
     }

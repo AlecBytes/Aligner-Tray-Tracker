@@ -43,6 +43,8 @@ export type BackupNotificationSettingsV1 = {
   trayChangeReminderHour: number;
   trayChangeReminderMinute: number;
   trayChangeOverdueReminderEnabled?: boolean;
+  strictModeEnabled?: boolean;
+  strictModeRepeatAlarmsEnabled?: boolean;
 };
 
 export type BackupSnapshotPayloadV1 = {
@@ -114,6 +116,8 @@ type NotificationSettingsRow = {
   tray_change_reminder_hour: number;
   tray_change_reminder_minute: number;
   tray_change_overdue_reminder_enabled: number;
+  strict_mode_enabled: number;
+  strict_mode_repeat_alarms_enabled: number;
 };
 
 function validationError(path: string, expectation: string): never {
@@ -270,13 +274,16 @@ function validateNotificationSettings(
   path: string,
 ): BackupNotificationSettingsV1 {
   const record = requireRecord(value, path);
-  const hasOverduePreference = Object.prototype.hasOwnProperty.call(
-    record, 'trayChangeOverdueReminderEnabled',
-  );
+  const extensions = [
+    'trayChangeOverdueReminderEnabled',
+    'strictModeEnabled',
+    'strictModeRepeatAlarmsEnabled',
+  ] as const;
+  const present = extensions.filter((key) => Object.prototype.hasOwnProperty.call(record, key));
   requireExactKeys(
     record,
     [
-      ...(hasOverduePreference ? ['trayChangeOverdueReminderEnabled'] : []),
+      ...present,
       'outReminderEnabled',
       'outReminderMinutes',
       'outPersistentReminderIntervalMinutes',
@@ -312,12 +319,7 @@ function validateNotificationSettings(
       `${path}.trayChangeReminderHour`,
     ),
     // Preserve omission until after canonical-byte and hash verification.
-    ...(hasOverduePreference ? {
-      trayChangeOverdueReminderEnabled: requireBoolean(
-        record.trayChangeOverdueReminderEnabled,
-        `${path}.trayChangeOverdueReminderEnabled`,
-      ),
-    } : {}),
+    ...Object.fromEntries(present.map((key) => [key, requireBoolean(record[key], `${path}.${key}`)])),
     trayChangeReminderMinute: requireIntegerInRange(
       record.trayChangeReminderMinute,
       0,
@@ -503,6 +505,12 @@ export function canonicalizeBackupSnapshotPayloadV1(
       ...(payload.notificationSettings.trayChangeOverdueReminderEnabled === undefined ? {} : {
         trayChangeOverdueReminderEnabled: payload.notificationSettings.trayChangeOverdueReminderEnabled,
       }),
+      ...(payload.notificationSettings.strictModeEnabled === undefined ? {} : {
+        strictModeEnabled: payload.notificationSettings.strictModeEnabled,
+      }),
+      ...(payload.notificationSettings.strictModeRepeatAlarmsEnabled === undefined ? {} : {
+        strictModeRepeatAlarmsEnabled: payload.notificationSettings.strictModeRepeatAlarmsEnabled,
+      }),
     },
   };
 }
@@ -589,7 +597,9 @@ export async function serializeBackupSnapshot(
          tray_change_reminder_enabled,
          tray_change_reminder_hour,
          tray_change_reminder_minute,
-         tray_change_overdue_reminder_enabled
+         tray_change_overdue_reminder_enabled,
+         strict_mode_enabled,
+         strict_mode_repeat_alarms_enabled
        FROM settings
        WHERE id = 1`,
     );
@@ -636,6 +646,8 @@ export async function serializeBackupSnapshot(
         trayChangeReminderHour: settings.tray_change_reminder_hour,
         trayChangeReminderMinute: settings.tray_change_reminder_minute,
         trayChangeOverdueReminderEnabled: settings.tray_change_overdue_reminder_enabled === 1,
+        strictModeEnabled: settings.strict_mode_enabled === 1,
+        strictModeRepeatAlarmsEnabled: settings.strict_mode_repeat_alarms_enabled === 1,
       },
     };
   });

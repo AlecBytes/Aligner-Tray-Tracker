@@ -54,6 +54,8 @@ type SnapshotFixture = {
     tray_change_reminder_hour: number;
     tray_change_reminder_minute: number;
     tray_change_overdue_reminder_enabled: number;
+    strict_mode_enabled: number;
+    strict_mode_repeat_alarms_enabled: number;
     notifications_enabled?: number;
     auth_token?: string;
   } | null;
@@ -138,6 +140,8 @@ const BASE_FIXTURE: SnapshotFixture = {
     tray_change_reminder_hour: 18,
     tray_change_reminder_minute: 30,
     tray_change_overdue_reminder_enabled: 1,
+    strict_mode_enabled: 1,
+    strict_mode_repeat_alarms_enabled: 1,
   },
 };
 
@@ -310,6 +314,8 @@ describe('backup snapshot serialization', () => {
           trayChangeReminderHour: 18,
           trayChangeReminderMinute: 30,
           trayChangeOverdueReminderEnabled: true,
+          strictModeEnabled: true,
+          strictModeRepeatAlarmsEnabled: true,
         },
       },
     });
@@ -387,6 +393,8 @@ describe('backup snapshot serialization', () => {
       tray_change_reminder_hour: 9,
       tray_change_reminder_minute: 0,
       tray_change_overdue_reminder_enabled: 0,
+      strict_mode_enabled: 0,
+      strict_mode_repeat_alarms_enabled: 0,
     };
 
     const snapshot = await serializeBackupSnapshot(createSnapshotDatabase(fixture).db, {
@@ -407,6 +415,8 @@ describe('backup snapshot serialization', () => {
         trayChangeReminderHour: 9,
         trayChangeReminderMinute: 0,
         trayChangeOverdueReminderEnabled: false,
+        strictModeEnabled: false,
+        strictModeRepeatAlarmsEnabled: false,
       },
     });
   });
@@ -598,6 +608,8 @@ function createMatureTreatmentFixture(): SnapshotFixture {
       tray_change_reminder_hour: 8,
       tray_change_reminder_minute: 30,
     tray_change_overdue_reminder_enabled: 1,
+    strict_mode_enabled: 1,
+    strict_mode_repeat_alarms_enabled: 1,
     },
   };
 }

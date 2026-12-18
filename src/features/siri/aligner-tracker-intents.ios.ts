@@ -48,6 +48,14 @@ export function commitWearStatus(
     : module.commitWearStatus(status, timestamp);
 }
 
+export async function alarmPermission(request = false) {
+  try {
+    return await getIntentsModule()?.alarmPermission?.(request) ?? 'disabled';
+  } catch {
+    return 'unavailable' as const;
+  }
+}
+
 export async function reconcileNativeNotifications(): Promise<boolean> {
   return getIntentsModule()?.reconcileNotifications() ?? false;
 }

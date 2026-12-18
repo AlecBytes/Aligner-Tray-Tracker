@@ -16,6 +16,8 @@ function createSettingsDatabase() {
     tray_change_reminder_hour: DEFAULT_NOTIFICATION_SETTINGS.trayChangeReminderHour,
     tray_change_reminder_minute: DEFAULT_NOTIFICATION_SETTINGS.trayChangeReminderMinute,
     tray_change_overdue_reminder_enabled: 0,
+    strict_mode_enabled: 0,
+    strict_mode_repeat_alarms_enabled: 0,
   };
   const getFirstAsync = jest.fn(async () => ({ ...row }));
   const runAsync = jest.fn(async (_sql: string, ...parameters: number[]) => {
@@ -27,6 +29,8 @@ function createSettingsDatabase() {
       row.tray_change_reminder_hour,
       row.tray_change_reminder_minute,
       row.tray_change_overdue_reminder_enabled,
+      row.strict_mode_enabled,
+      row.strict_mode_repeat_alarms_enabled,
     ] = parameters;
     return { changes: 1, lastInsertRowId: 0 };
   });
@@ -55,6 +59,8 @@ describe('notification settings persistence', () => {
       outPersistentReminderIntervalMinutes: 10,
       trayChangeReminderEnabled: false,
       trayChangeOverdueReminderEnabled: true,
+      strictModeEnabled: true,
+      strictModeRepeatAlarmsEnabled: true,
       trayChangeReminderHour: 18,
       trayChangeReminderMinute: 30,
     };
@@ -69,6 +75,8 @@ describe('notification settings persistence', () => {
       0,
       18,
       30,
+      1,
+      1,
       1,
     );
     await expect(getNotificationSettings(database.db)).resolves.toEqual(settings);

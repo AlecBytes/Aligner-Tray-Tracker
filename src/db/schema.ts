@@ -39,6 +39,8 @@ export type Settings = {
   outPersistentReminderIntervalMinutes: number;
   trayChangeReminderEnabled: boolean;
   trayChangeOverdueReminderEnabled: boolean;
+  strictModeEnabled: boolean;
+  strictModeRepeatAlarmsEnabled: boolean;
   trayChangeReminderHour: number;
   trayChangeReminderMinute: number;
 };

@@ -12,8 +12,8 @@ import {
   REMINDER_SOUND,
   type ScheduledReminder,
 } from '@/features/notifications/notification-policy';
-import { getNotificationSettings } from '@/features/notifications/notification-settings-repository';
 import { reconcileNotificationsForPlatform } from '@/features/notifications/notification-routing';
+import { getNotificationSettings } from '@/features/notifications/notification-settings-repository';
 import {
   isNativeWearStatusAvailable,
   reconcileNativeNotifications,
@@ -194,65 +194,61 @@ async function reconcileWithExpoNotifications(
 }
 
 export function initializeLocalNotifications(db: SQLiteDatabase) {
-  if (Platform.OS === 'web') {
-    return Promise.resolve();
-  }
-
+  if (Platform.OS === 'web') return Promise.resolve();
   return enqueueNotificationWork(async () => {
     const settings = await getNotificationSettings(db);
+    await refreshReminders(db, settings.outReminderEnabled || settings.trayChangeReminderEnabled);
+  });
+}
+
+async function refreshReminders(db: SQLiteDatabase, requestPermission: boolean) {
+  async function prepareNotifications(native: boolean) {
     const notifications = await getNotificationsModule();
-    const hasEnabledReminder =
-      settings.outReminderEnabled || settings.trayChangeReminderEnabled;
-    const allowed = hasEnabledReminder
+    if (!requestPermission) await prepareAndroidChannel(notifications);
+    const allowed = requestPermission
       ? await requestPermissionIfNeeded(notifications)
       : notificationsAreAllowed(notifications, await notifications.getPermissionsAsync());
 
     const mode = await getTrackingMode(db);
     if (mode.kind === 'retainer' || mode.kind === 'setup') {
       await reconcileWithExpoNotifications(db, notifications, allowed);
-      return;
+    } else {
+      const pending = await notifications.getAllScheduledNotificationsAsync();
+      await Promise.all(pending
+        .filter((request) => String(request.content.data?.[REMINDER_KIND_DATA_KEY] ?? '').startsWith('retainer-'))
+        .map((request) => notifications.cancelScheduledNotificationAsync(request.identifier)));
+      if (!native) await reconcileWithExpoNotifications(db, notifications, allowed);
     }
-    // Native treatment scheduling owns aligner requests; remove stale retainer requests.
-    const pending = await notifications.getAllScheduledNotificationsAsync();
-    await Promise.all(pending.filter((request) => String(request.content.data?.[REMINDER_KIND_DATA_KEY] ?? '').startsWith('retainer-')).map((request) => notifications.cancelScheduledNotificationAsync(request.identifier)));
-    await reconcileNotificationsForPlatform(
-      Platform.OS,
-      isNativeWearStatusAvailable(),
-      reconcileNativeNotifications,
-      () => reconcileWithExpoNotifications(db, notifications, allowed),
-    );
-  });
+  }
+
+  await reconcileNotificationsForPlatform(
+    Platform.OS,
+    isNativeWearStatusAvailable(),
+    async () => {
+      let succeeded: boolean;
+      try {
+        await prepareNotifications(true);
+      } finally {
+        // Re-read committed state even on treatment exit or Expo permission failure.
+        succeeded = await reconcileNativeNotifications();
+      }
+      if (!succeeded) throw new Error('Reminders could not be refreshed.');
+    },
+    () => prepareNotifications(false),
+  );
 }
 
 export function reconcileLocalNotifications(
   db: SQLiteDatabase,
-  options: { requestPermission?: boolean } = {},
+  options: { requestPermission?: boolean; onFailure?: () => void } = {},
 ) {
-  if (Platform.OS === 'web') {
-    return Promise.resolve();
-  }
-
+  if (Platform.OS === 'web') return Promise.resolve();
   return enqueueNotificationWork(async () => {
-    const notifications = await getNotificationsModule();
-    await prepareAndroidChannel(notifications);
-    const allowed = options.requestPermission
-      ? await requestPermissionIfNeeded(notifications)
-      : notificationsAreAllowed(notifications, await notifications.getPermissionsAsync());
-
-    const mode = await getTrackingMode(db);
-    if (mode.kind === 'retainer' || mode.kind === 'setup') {
-      await reconcileWithExpoNotifications(db, notifications, allowed);
-      return;
+    try {
+      await refreshReminders(db, options.requestPermission === true);
+    } catch {
+      options.onFailure?.();
     }
-    // Native treatment scheduling owns aligner requests; remove stale retainer requests.
-    const pending = await notifications.getAllScheduledNotificationsAsync();
-    await Promise.all(pending.filter((request) => String(request.content.data?.[REMINDER_KIND_DATA_KEY] ?? '').startsWith('retainer-')).map((request) => notifications.cancelScheduledNotificationAsync(request.identifier)));
-    await reconcileNotificationsForPlatform(
-      Platform.OS,
-      isNativeWearStatusAvailable(),
-      reconcileNativeNotifications,
-      () => reconcileWithExpoNotifications(db, notifications, allowed),
-    );
   });
 }
 

@@ -138,6 +138,10 @@ This npm/CNG project has `expo-updates` installed. The update URL and
 [`app.json`](../app.json); [`eas.json`](../eas.json) assigns the `development`,
 `preview`, and `production` channels to the corresponding build profiles.
 
+The iOS override in `app.config.js` appends `-db9` to the app version. This separates
+updates requiring SQLite schema 9 from installed iOS binaries whose native
+tracker supports only through schema 8. Rebuild before testing these updates.
+
 An installed build must already include EAS Update configuration and have a
 compatible native runtime. JavaScript, TypeScript, and asset changes can ship
 over the air. Native module, Swift, Watch target, entitlement, or native config

@@ -166,6 +166,11 @@ false. New snapshots always include the boolean. Updated apps read older backups
 older app versions are not expected to read this extended settings shape.
 Scheduled-notification identifiers and delivery state remain excluded.
 
+[Strict Mode](strict-mode.md) uses the same settings extension pattern for
+`strictModeEnabled` and `strictModeRepeatAlarmsEnabled`. Both are booleans.
+Preserve each omission independently during verification and restore it as false.
+Alarm authorization and scheduled alarm IDs stay on the device.
+
 Punch corrections have no separate audit table. The final corrected, added, or remaining `wear_punches` rows are the authoritative state included in the snapshot.
 
 Records are canonicalized in ascending order by stable semantic keys: treatments by ID; plan versions by treatment, effective time, and ID; tray periods by treatment, start time, and ID; and punches by tray period, timestamp, and ID. Object properties also use a fixed order, so the same state produces byte-identical JSON when the source app version is unchanged.

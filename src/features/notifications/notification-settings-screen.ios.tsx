@@ -24,7 +24,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import {
@@ -47,7 +47,17 @@ import {
   getNotificationSettings,
   updateNotificationSettings,
 } from '@/features/notifications/notification-settings-repository';
+import { alarmPermission } from '@/features/siri/aligner-tracker-intents.ios';
 import { useAppTheme } from '@/theme/use-app-theme';
+
+const alarmMessages = {
+  disabled: '',
+  unsupported: 'System alarms require iOS 26 or later. Standard reminders still apply.',
+  denied: 'Alarms are blocked. Standard reminders apply if notifications are allowed.',
+  unavailable: 'Alarm status is unavailable. Check device settings.',
+  granted: 'System alarms are allowed.',
+  undetermined: 'Save with Strict Mode on to request alarm access.',
+};
 
 function permissionMessage(permission: LocalNotificationPermissionState) {
   switch (permission) {
@@ -78,6 +88,7 @@ export function NotificationSettingsScreen() {
   const [trayChangeReminderTime, setTrayChangeReminderTime] = useState(() => reminderDate(9, 0));
   const [errors, setErrors] = useState<NotificationSettingsValidationErrors>({});
   const [permission, setPermission] = useState<LocalNotificationPermissionState>('unavailable');
+  const [alarm, setAlarm] = useState<keyof typeof alarmMessages>('disabled');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -85,11 +96,12 @@ export function NotificationSettingsScreen() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const loadSettings = useCallback(async () => {
-    const [persistedSettings, permissionState] = await Promise.all([
+    const [persistedSettings, permissionState, alarmState] = await Promise.all([
       getNotificationSettings(db),
       getLocalNotificationPermissionState(),
+      alarmPermission(),
     ]);
-    return { permissionState, persistedSettings };
+    return { permissionState, persistedSettings, alarmState };
   }, [db]);
 
   useFocusEffect(
@@ -98,7 +110,7 @@ export function NotificationSettingsScreen() {
       setIsLoading(true);
 
       void loadSettings()
-        .then(({ permissionState, persistedSettings }) => {
+        .then(({ permissionState, persistedSettings, alarmState }) => {
           if (!active) {
             return;
           }
@@ -114,6 +126,7 @@ export function NotificationSettingsScreen() {
           );
           setSettings(persistedSettings);
           setPermission(permissionState);
+          setAlarm(alarmState);
           setLoadError(null);
         })
         .catch(() => {
@@ -127,7 +140,14 @@ export function NotificationSettingsScreen() {
           }
         });
 
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state !== 'active') return;
+        void alarmPermission().then((value) => { if (active) setAlarm(value); });
+        void getLocalNotificationPermissionState().then((value) => { if (active) setPermission(value); });
+      });
+
       return () => {
+        subscription.remove();
         active = false;
       };
     }, [loadSettings, outPersistentReminderIntervalMinutes, outReminderMinutes]),
@@ -138,7 +158,11 @@ export function NotificationSettingsScreen() {
     setSaveMessage(null);
   }
 
-  function updateSwitch(field: 'outReminderEnabled' | 'trayChangeReminderEnabled' | 'trayChangeOverdueReminderEnabled', value: boolean) {
+  function updateSwitch(
+    field: 'strictModeEnabled' | 'strictModeRepeatAlarmsEnabled' | 'outReminderEnabled'
+      | 'trayChangeReminderEnabled' | 'trayChangeOverdueReminderEnabled',
+    value: boolean,
+  ) {
     setSettings((current) => (current === null ? current : { ...current, [field]: value }));
     clearFeedback();
   }
@@ -184,7 +208,14 @@ export function NotificationSettingsScreen() {
       );
       setSaveMessage('Notification settings saved.');
 
+      if (nextSettings.outReminderEnabled && nextSettings.strictModeEnabled && alarm === 'undetermined') {
+        setAlarm(await alarmPermission(true));
+      }
       await reconcileLocalNotifications(db, {
+        onFailure: () => {
+          setSaveMessage(null);
+          setSaveError('Settings saved, but reminders could not be refreshed.');
+        },
         requestPermission:
           nextSettings.outReminderEnabled || nextSettings.trayChangeReminderEnabled,
       });
@@ -221,7 +252,8 @@ export function NotificationSettingsScreen() {
     );
   }
 
-  const canOpenDeviceSettings = permission !== 'granted';
+  const canOpenDeviceSettings = permission !== 'granted' || alarm === 'denied' || alarm === 'unavailable';
+  const disableStrict = isSaving || !settings.outReminderEnabled || alarm === 'unsupported';
 
   return (
     <Host seedColor={theme.primary} style={{ flex: 1 }}>
@@ -301,6 +333,29 @@ export function NotificationSettingsScreen() {
           <ValidationMessage
             message={errors.outPersistentReminderIntervalMinutes}
           />
+          {alarm !== 'disabled' ? (
+            <>
+              <Toggle
+                isOn={settings.strictModeEnabled}
+                label="Strict Mode"
+                modifiers={[disabled(disableStrict)]}
+                onIsOnChange={(value) => updateSwitch('strictModeEnabled', value)}
+              />
+              <Toggle
+                isOn={settings.strictModeRepeatAlarmsEnabled}
+                label="Repeat alarms"
+                modifiers={[disabled(disableStrict || !settings.strictModeEnabled)]}
+                onIsOnChange={(value) => updateSwitch('strictModeRepeatAlarmsEnabled', value)}
+              />
+              <Text>{alarmMessages[alarm]}</Text>
+              <Text modifiers={[foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
+                Strict Mode uses an alarm for the first OUT reminder. It may sound in Silent Mode or Focus. Stop it with iOS controls without marking trays IN.
+              </Text>
+              <Text modifiers={[foregroundStyle({ type: 'hierarchical', style: 'secondary' })]}>
+                With Repeat alarms on, the app sets up to three alarms at each refresh. Later reminders use standard notifications.
+              </Text>
+            </>
+          ) : null}
         </Section>
 
         <Section title="Tray Change Reminder">
